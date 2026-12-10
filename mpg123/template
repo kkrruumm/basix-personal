@@ -1,0 +1,48 @@
+pkg_name=mpg123
+version=1.33.7
+revision=1
+build_style=gnu-configure
+short_desc="Fast console MPEG audio player and decoder library"
+home_page="https://www.mpg123.org"
+license="LGPL-2.1-only"
+dist_files="https://www.mpg123.org/download/mpg123-${version}.tar.bz2"
+checksum="574725ac4f5f1c6bcf8a6617416a2776a311f5bf4117fea6ffa68757bbdb5517"
+
+use_flags="man alsa -pulseaudio -jack -sndio"
+
+depends="
+ $(use_if alsa alsa-lib)
+ $(use_if pulseaudio pulseaudio)
+ $(use_if jack jack)
+ $(use_if sndio sndio)"
+make_depends="linux-headers pkgconf
+ $(use_if alsa alsa-lib)
+ $(use_if pulseaudio pulseaudio)
+ $(use_if jack jack)
+ $(use_if sndio sndio)"
+
+# --with-optimization=0 keeps configure from applying its own flags over
+# CFLAGS, the cpu decoders are still chosen at runtime (void does this too)
+configure_args="
+    --disable-static
+    --with-optimization=0
+    --with-pic"
+
+pre_configure() {
+    _audio=
+    for _m in $(usev alsa) $(usev pulseaudio pulse) $(usev jack) $(usev sndio) oss dummy; do
+        _audio=${_audio:+$_audio,}$_m
+    done
+
+    configure_args="$configure_args
+        --with-audio=$_audio
+        --with-default-audio=$_audio"
+}
+
+post_install() {
+    if ! use man; then
+        brm /usr/share/man
+    fi
+
+    blicense COPYING
+}

@@ -1,0 +1,89 @@
+--- a/libticables/trunk/src/linux/link_usb1.cc
++++ b/libticables/trunk/src/linux/link_usb1.cc
+@@ -175,6 +175,24 @@
+ 	}
+ }
+ 
++// drops the references tigl_find() keeps on the TI devices it found, also
++// called from ticables_library_exit() so libusb_exit() has nothing left over
++__attribute__((visibility("hidden"))) void tigl_release_devices(void)
++{
++	int i;
++
++	for (i = 0; i < MAX_CABLES; i++)
++	{
++		if (tigl_devices[i].dev != NULL)
++		{
++			libusb_unref_device((libusb_device *)tigl_devices[i].dev);
++		}
++	}
++
++	memset(tigl_devices, 0, sizeof(tigl_devices));
++	tigl_n_devices = 0;
++}
++
+ static int tigl_find(void)
+ {
+ 	// discover devices
+@@ -189,8 +207,7 @@
+ 		return 0;
+ 	}
+ 
+-	memset(tigl_devices, 0, sizeof(tigl_devices));
+-	tigl_n_devices = 0;
++	tigl_release_devices();
+ 
+ 	for (i = 0; i < cnt; i++)
+ 	{
+@@ -200,6 +217,7 @@
+ 		if (r < 0)
+ 		{
+ 			fprintf(stderr, "failed to get device descriptor");
++			libusb_free_device_list(list, 1);
+ 			return r;
+ 		}
+ 		if (desc.idVendor == VID_TI)
+@@ -217,17 +235,19 @@
+ 						      desc.bcdDevice >> 8,
+ 						      desc.bcdDevice & 0xff);
+ 
+-					tigl_devices[j++].dev = device;
++					tigl_devices[j++].dev = libusb_ref_device(device);
+ 					tigl_n_devices = j;
+ 
+ 					if (j >= MAX_CABLES)
+ 					{
++						libusb_free_device_list(list, 1);
+ 						return j;
+ 					}
+ 				}
+ 			}
+ 		}
+ 	}
++	libusb_free_device_list(list, 1);
+ 	return j;
+ }
+ 
+--- a/libticables/trunk/src/ticables.cc
++++ b/libticables/trunk/src/ticables.cc
+@@ -212,6 +212,10 @@
+  *
+  * Return value: the instance count.
+  **/
++#if defined(HAVE_LIBUSB_1_0) && !defined(NO_CABLE_SLV)
++__attribute__((visibility("hidden"))) void tigl_release_devices(void);
++#endif
++
+ int TICALL ticables_library_exit(void)
+ {
+ #if defined(HAVE_LIBUSB)
+@@ -219,6 +223,9 @@
+ #elif defined(HAVE_LIBUSB_1_0)
+ 	// Must not call libusb_exit() if libusb_init() failed, or call it multiple times.
+ 	if (ticables_instance == 1 && libusb_working == LIBUSB_SUCCESS) {
++#if !defined(NO_CABLE_SLV)
++		tigl_release_devices();
++#endif
+ 		libusb_exit(NULL);
+ 	}
+ #endif

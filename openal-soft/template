@@ -1,0 +1,61 @@
+pkg_name=openal-soft
+version=1.25.2
+revision=1
+build_style=cmake
+short_desc="Software implementation of the OpenAL 3D audio API"
+home_page="https://openal-soft.org"
+license="LGPL-2.1-or-later"
+dist_files="https://github.com/kcat/openal-soft/archive/refs/tags/${version}.tar.gz>openal-soft-${version}.tar.gz"
+checksum="468b0d95040cec2d29f40d347a30c3dd4858c1ed9677a3a9425ddd6e6570216f"
+
+# utils: openal-info, alsoft-config needs qt so that's hard disabled
+use_flags="alsa pipewire -pulseaudio -jack -sndio utils"
+
+depends="
+ $(use_if alsa alsa-lib)
+ $(use_if pipewire pipewire)
+ $(use_if pulseaudio pulseaudio)
+ $(use_if jack jack)
+ $(use_if sndio sndio)"
+make_depends="cmake linux-headers pkgconf
+ $(use_if alsa alsa-lib)
+ $(use_if pipewire pipewire)
+ $(use_if pulseaudio pulseaudio)
+ $(use_if jack jack)
+ $(use_if sndio sndio)"
+
+configure_args="
+    -DALSOFT_EXAMPLES=OFF
+    -DALSOFT_TESTS=OFF
+    -DALSOFT_NO_CONFIG_UTIL=ON
+    -DALSOFT_UPDATE_BUILD_VERSION=OFF
+    -DALSOFT_ENABLE_MODULES=OFF
+    -DALSOFT_RTKIT=OFF
+    -DALSOFT_BACKEND_PORTAUDIO=OFF
+    -DALSOFT_BACKEND_SDL2=OFF
+    -DALSOFT_BACKEND_SDL3=OFF
+    -DALSOFT_BACKEND_OSS=ON
+    -DALSOFT_BACKEND_WAVE=ON
+    $(use_cmake alsa ALSOFT_BACKEND_ALSA)
+    $(use_cmake alsa ALSOFT_REQUIRE_ALSA)
+    $(use_cmake pipewire ALSOFT_BACKEND_PIPEWIRE)
+    $(use_cmake pipewire ALSOFT_REQUIRE_PIPEWIRE)
+    $(use_cmake pulseaudio ALSOFT_BACKEND_PULSEAUDIO)
+    $(use_cmake pulseaudio ALSOFT_REQUIRE_PULSEAUDIO)
+    $(use_cmake jack ALSOFT_BACKEND_JACK)
+    $(use_cmake jack ALSOFT_REQUIRE_JACK)
+    $(use_cmake sndio ALSOFT_BACKEND_SNDIO)
+    $(use_cmake sndio ALSOFT_REQUIRE_SNDIO)
+    $(use_cmake utils ALSOFT_UTILS)
+    $(use_cmake utils ALSOFT_INSTALL_UTILS)"
+
+post_install() {
+    # upstream drops the sample config in /usr/share/openal,
+    # void moves it to the examples dir, it lives in doc here
+    if [ -f "$DESTDIR/usr/share/openal/alsoftrc.sample" ]; then
+        bdoc "$DESTDIR/usr/share/openal/alsoftrc.sample"
+        brm /usr/share/openal/alsoftrc.sample
+    fi
+
+    blicense COPYING
+}

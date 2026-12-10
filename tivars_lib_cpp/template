@@ -1,0 +1,30 @@
+pkg_name=tivars_lib_cpp
+version=20261020
+revision=1
+build_style=cmake
+short_desc="Converts TI calculator variable files, like TI-BASIC programs to and from .8xp"
+home_page="https://github.com/adriweb/tivars_lib_cpp"
+license="MIT"
+_commit=9e8c4b0353ee747db22b26bdcebfd678a60af1c3
+dist_files="https://github.com/adriweb/tivars_lib_cpp/archive/${_commit}.tar.gz>tivars_lib_cpp-${version}.tar.gz"
+checksum="57ce42c3c6f9e472e8265e9155c23bdda0198b595114b297f4bba1a61bd28744"
+wrk_src="tivars_lib_cpp-${_commit}"
+
+# the token table gets compiled in with C23 #embed, so this needs gcc 15+
+# pugixml and cxxopts are vendored, header only/compiled in
+make_depends="cmake"
+
+# upstream has no install rules, only the cli is wanted, the tests binary
+# gets built in do_check
+make_build_args="--target tivars_lib_cpp_cli"
+
+do_check() {
+    cmake --build build --parallel "$BPM_JOBS" --target tivars_lib_cpp_tests
+    ./build/tivars_lib_cpp_tests
+}
+
+do_install() {
+    bbin build/tivars_lib_cpp_cli
+
+    blicense LICENSE
+}

@@ -1,0 +1,35 @@
+pkg_name=libtheora
+version=1.2.0
+revision=1
+build_style=gnu-configure
+short_desc="Theora video codec library"
+home_page="https://www.theora.org"
+license="BSD-3-Clause"
+dist_files="https://downloads.xiph.org/releases/theora/libtheora-${version}.tar.gz"
+checksum="b2413d6a29669063c30679eb46e09bd55b47d51e1516282bd1f5a752a8ecae91"
+
+# encode: libtheoraenc, playback only (love, most players) needs just theoradec
+# doc: the prebuilt doxygen html
+use_flags="asm encode -doc -static"
+
+depends="libogg"
+make_depends="libogg pkgconf"
+
+configure_args="
+    --disable-examples
+    --disable-oggtest
+    --disable-vorbistest
+    --disable-doc
+    --disable-spec
+    $(use_enable asm)
+    $(use_enable encode)
+    $(use_enable static)"
+
+post_install() {
+    if ! use doc; then
+        brm /usr/share/doc/libtheora
+    fi
+
+    blicense COPYING
+    blicense LICENSE
+}

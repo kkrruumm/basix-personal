@@ -1,0 +1,20 @@
+pkg_name=libmodplug
+version=0.8.9.0
+revision=1
+build_style=gnu-configure
+short_desc="MOD/S3M/XM/IT module playing library"
+home_page="https://modplug-xmms.sourceforge.net"
+license="Public Domain"
+dist_files="https://downloads.sourceforge.net/modplug-xmms/libmodplug-${version}.tar.gz"
+checksum="01d71f7fe4e1abeb848db02b74c70ab2fd51e824f5ea7e9e18631571a76c3592"
+
+use_flags="-static"
+
+make_depends="pkgconf"
+
+configure_args="
+    $(use_enable static)"
+
+post_install() {
+    blicense COPYING
+}

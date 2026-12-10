@@ -1,0 +1,74 @@
+# this package uses raylibs vendored glfw
+# this package was also a pain in the fucking ass.
+pkg_name=raylib
+version=6.0
+revision=1
+build_style=cmake
+short_desc="Simple and easy to use library for making games"
+home_page="https://www.raylib.com"
+license="Zlib"
+dist_files="https://github.com/raysan5/raylib/archive/refs/tags/${version}.tar.gz>raylib-${version}.tar.gz"
+checksum="1303f258ae368e924725c0098a7b5b06124a3ff9fdedd0489473cbe87a587c94"
+
+# sdl: use SDL2 for windowing/input instead of the glfw raylib bundles, this
+#      turning this on makes the wayland/x11 flags do nothing
+# wayland: wayland backend in the bundled glfw
+# x11: x11 backend in the bundled glfw
+# audio: raudio (miniaudio), which dlopens alsa at runtime
+# static: build libraylib.a instead of libraylib.so
+use_flags="wayland -x11 -sdl audio -static"
+
+depends="mesa
+ $(use_if sdl SDL2)
+ $(use_if sdl "" "$(use_if wayland "libxkbcommon wayland")")
+ $(use_if sdl "" "$(use_if x11 "libX11 libXcursor libXi libXinerama libXrandr")")
+ $(use_if audio alsa-lib)"
+make_depends="cmake pkgconf
+ $(use_if sdl SDL2)
+ $(use_if sdl "" "$(use_if wayland "libxkbcommon wayland")")
+ $(use_if sdl "" "$(use_if x11 "libX11 libXcursor libXi libXinerama libXrandr libXext xorgproto")")"
+
+configure_args="
+    -DBUILD_EXAMPLES=OFF
+    -DCUSTOMIZE_BUILD=ON
+    -DUSE_EXTERNAL_GLFW=OFF
+    -DOPENGL_INCLUDE_DIR=/usr/include
+    $(use_if sdl -DCMAKE_DISABLE_FIND_PACKAGE_SDL3=ON)
+    $(use_if static -DBUILD_SHARED_LIBS=OFF -DBUILD_SHARED_LIBS=ON)
+    $(use_if static -DWITH_PIC=ON)
+    $(use_if sdl -DPLATFORM=SDL -DPLATFORM=Desktop)
+    $(use_cmake wayland GLFW_BUILD_WAYLAND)
+    $(use_cmake x11 GLFW_BUILD_X11)
+    $(use_cmake audio SUPPORT_MODULE_RAUDIO)"
+
+pre_configure() {
+    if ! use sdl && ! use wayland && ! use x11; then
+        die "raylib: needs at least one of the sdl, wayland or x11 flags"
+    fi
+
+    # glfw here links libGL which mesa only ships with x11 enabled
+    # nothing actually needs this since rlgl loads gl functions through
+    # glfwGetProcAddress, so drop it instead of failing to build
+    # on wayland only mesa
+    #
+    # OPENGL_INCLUDE_DIR is set in configure_args for the same reason, raylib
+    # adds it as an include dir unconditionally and cmake refuses to generate
+    # when find_package(OpenGL) leaves it NOTFOUND, but no GL headers are ever
+    # included since rlgl uses its bundled glad
+    bsed '/elseif (UNIX)/,/set(LIBS_PUBLIC m)/s/set(LIBS_PRIVATE pthread ${OPENGL_LIBRARIES} ${OSS_LIBRARY})/set(LIBS_PRIVATE pthread ${OSS_LIBRARY})/' \
+        cmake/LibraryConfigurations.cmake
+    grep -q 'set(LIBS_PRIVATE pthread ${OSS_LIBRARY})' cmake/LibraryConfigurations.cmake ||
+        die "raylib: libGL link removal no longer applies"
+}
+
+post_install() {
+    _pc=$DESTDIR/usr/lib/pkgconfig/raylib.pc
+    if use sdl; then
+        bsed 's/^Requires.private:.*/Requires.private: sdl2/' "$_pc"
+    fi
+    if use static; then
+        bsed 's/^Libs.private:.*/Libs.private: -lm -lpthread -ldl/' "$_pc"
+    fi
+
+    blicense LICENSE
+}

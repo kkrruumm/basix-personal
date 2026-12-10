@@ -1,0 +1,37 @@
+pkg_name=tilibs
+version=1.18.20260907
+revision=3
+build_style=cmake
+short_desc="TiLP libraries for talking to TI graphing calculators (ticonv, tifiles2, ticables2, ticalcs2)"
+home_page="https://github.com/debrouxl/tilibs"
+license="GPL-2.0-or-later"
+_commit=6dba390e7390c4b98ae96287b39a3971c331fbef
+dist_files="https://github.com/debrouxl/tilibs/archive/${_commit}.tar.gz>tilibs-${version}.tar.gz"
+checksum="076e1f4e8addf5bc0af0edf2c6dece9e9d9ee55e6537e343967cfc1793e5a514"
+wrk_src="tilibs-${_commit}"
+
+# 1.18 (2016) is the last release and is autotools split across 4 tarballs,
+# upstream master is a single cmake project for all 4, deb/fedora use snapshots as well
+use_flags="-nls"
+
+# usb access goes through libusb on /dev/bus/usb, theres no udev
+# so add something like this to your mdev.conf and add yourself to ticalc:
+#   $PRODUCT=451/e00[0-9a-f]/.* root:ticalc 660
+system_groups="ticalc"
+
+depends="glib libarchive libusb zlib"
+make_depends="cmake glib libarchive libusb linux-headers pkgconf zlib
+ $(usev nls gettext-tiny)"
+
+do_check() {
+    cmake --build build --parallel "$BPM_JOBS" --target check
+}
+
+post_install() {
+    use nls || brm /usr/share/locale
+
+    # libticables2 carries a linking exception for TilEm on top of the GPL
+    for lib in libticonv libtifiles libticables libticalcs; do
+        blicense "$lib/trunk/COPYING" "$lib.COPYING"
+    done
+}

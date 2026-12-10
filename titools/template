@@ -1,0 +1,30 @@
+pkg_name=titools
+version=0.2.20160515
+revision=1
+build_style=gnu-configure
+short_desc="Command line tools for sending and receiving files with TI graphing calculators"
+home_page="https://github.com/Jonimoose/TITools"
+license="GPL-3.0-or-later"
+# v0.2 predates the fix for building against current tilibs, fedora ships
+# this same commit
+_commit=cc7dc08d831beaf6c4f865c3acd49a2be58df5a9
+dist_files="https://github.com/Jonimoose/TITools/archive/${_commit}.tar.gz>titools-${version}.tar.gz"
+checksum="1c0417a506277781ebb957d31b87b35e9867bbbc7fdcea3f37e1ab0e21776067"
+wrk_src="TITools-${_commit}"
+
+# configure is pregenerated in the repo so autoconf isnt needed
+#
+# this predates the 84 Plus CE, older usb calcs (84+, 84+ SE, 89 titanium,
+# nspire) seem to work, a CE likely needs -m 84+CE -c usb
+use_flags="man"
+
+depends="glib tilibs"
+make_depends="glib pkgconf tilibs"
+
+configure_args="--with-ticalcs2"
+
+post_install() {
+    use man || brm /usr/share/man
+
+    blicense COPYING
+}

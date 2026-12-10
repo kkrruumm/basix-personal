@@ -1,0 +1,33 @@
+pkg_name=love
+version=11.5
+revision=1
+build_style=gnu-configure
+short_desc="Framework for making 2D games in Lua"
+home_page="https://love2d.org"
+license="Zlib"
+dist_files="https://github.com/love2d/love/releases/download/${version}/love-${version}-linux-src.tar.gz"
+checksum="7b04498f80b0bd97d98cde8cc518ec4a1976195b780883a5810bcfbfece677a8"
+
+# mp3: mp3 decoding through mpg123
+use_flags="man mp3"
+
+depends="SDL2 freetype libmodplug libogg libtheora libvorbis luajit mesa
+ openal-soft zlib
+ $(use_if mp3 mpg123)"
+make_depends="SDL2 freetype libmodplug libogg libtheora libvorbis luajit mesa
+ openal-soft pkgconf zlib
+ $(use_if mp3 mpg123)"
+
+configure_args="
+    --disable-static
+    --with-lua=luajit
+    --with-luaversion=5.1
+    $(use_enable mp3 mpg123)"
+
+post_install() {
+    if ! use man; then
+        brm /usr/share/man
+    fi
+
+    blicense license.txt
+}
